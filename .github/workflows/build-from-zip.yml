@@ -1,5 +1,7 @@
 name: Build Android APK from zip
 
+# Put quant-terminal-android.zip in the top level of the repository, put this file at
+# .github/workflows/build-from-zip.yml, and every push builds an APK from the zip.
 on:
   push:
   workflow_dispatch:
@@ -17,11 +19,15 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-           - name: Node.js 22 (only used to prepare the app)
+      - name: Node.js 24 (only used to prepare the app)
         uses: actions/setup-node@v4
         with:
-          node-version: "24"     # was "22"
+          node-version: "24"
 
+      # GitHub's build machine already has the Android SDK installed.
+      # We only accept its licences so Gradle may add any missing piece itself.
+      # (Do not use android-actions/setup-android here: it tries to install an SDK
+      # package called "tools" that Google has removed, and the build dies.)
       - name: Use the Android SDK that is already on the machine
         run: |
           set -e
