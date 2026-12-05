@@ -17,13 +17,28 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Node.js 22 (only used to prepare the app)
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Use the Android SDK that is already on the machine
+        run: |
+          set -e
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            ANDROID_HOME="$(ls -d /usr/local/lib/android/sdk 2>/dev/null | head -1)"
+          fi
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            echo "No Android SDK found on this runner."
+            exit 1
+          fi
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
 
       - name: Unzip the project
         run: |
