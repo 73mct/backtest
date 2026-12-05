@@ -1,7 +1,5 @@
 name: Build Android APK from zip
 
-# Put quant-terminal-android.zip in the top level of the repository, put this file at
-# .github/workflows/build-from-zip.yml, and every push builds an APK from the zip.
 on:
   push:
   workflow_dispatch:
@@ -9,6 +7,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -24,10 +24,6 @@ jobs:
         with:
           node-version: "24"
 
-      # GitHub's build machine already has the Android SDK installed.
-      # We only accept its licences so Gradle may add any missing piece itself.
-      # (Do not use android-actions/setup-android here: it tries to install an SDK
-      # package called "tools" that Google has removed, and the build dies.)
       - name: Use the Android SDK that is already on the machine
         run: |
           set -e
@@ -73,6 +69,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Put the APK on the Releases page (direct download, no zip)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Quant Terminal APK - build ${{ github.run_number }}
+          files: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          fail_on_unmatched_files: true
 
       - name: Keep the APKs so you can download them
         uses: actions/upload-artifact@v4
