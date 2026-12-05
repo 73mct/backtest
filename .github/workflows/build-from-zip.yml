@@ -1,0 +1,61 @@
+name: Build Android APK from zip
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Node.js 22 (only used to prepare the app)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Unzip the project
+        run: |
+          set -e
+          zip="$(ls -1 *.zip | head -1)"
+          echo "Found $zip"
+          rm -rf src && mkdir -p src
+          unzip -q "$zip" -d src
+          config="$(find src -name capacitor.config.json | head -1)"
+          if [ -z "$config" ]; then
+            echo "The zip does not contain capacitor.config.json at its top level."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$config")" >> "$GITHUB_ENV"
+
+      - name: Install Capacitor
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npm install --no-audit --no-fund
+
+      - name: Copy the terminal into the Android app
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: npx cap sync android
+
+      - name: Build the APK
+        working-directory: ${{ env.PROJECT_DIR }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Keep the APKs so you can download them
+        uses: actions/upload-artifact@v4
+        with:
+          name: quant-terminal-apk
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
