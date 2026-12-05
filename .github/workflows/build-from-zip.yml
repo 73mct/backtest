@@ -17,10 +17,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Node.js 22 (only used to prepare the app)
+           - name: Node.js 22 (only used to prepare the app)
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"     # was "22"
 
       - name: Use the Android SDK that is already on the machine
         run: |
